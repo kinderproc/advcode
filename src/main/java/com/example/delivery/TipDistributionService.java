@@ -1,5 +1,18 @@
 package com.example.delivery;
 
+import com.example.delivery.calculation.CalculationState;
+import com.example.delivery.calculation.step.CalculationStep;
+import com.example.delivery.calculation.step.CourierStep;
+import com.example.delivery.calculation.step.HardBonusAdjustmentStep;
+import com.example.delivery.calculation.step.PlatformBaseStep;
+import com.example.delivery.calculation.step.PostvalidationStep;
+import com.example.delivery.calculation.step.PrevalidationStep;
+import com.example.delivery.calculation.step.RestaurantStep;
+import com.example.delivery.model.Delivery;
+import com.example.delivery.model.DistributionResult;
+
+import java.util.List;
+
 /**
  * Сервис распределения чаевых.
  *
@@ -7,14 +20,16 @@ package com.example.delivery;
  * остаток — курьеру (сумма долей должна равняться исходным чаевым).
  */
 class TipDistributionService {
-    public static final int PLATFORM_PERCENT = 5;
-    public static final int COURIER_BONUS_PERCENT = 15;
-    public static final int RESTAURANT_PERCENT = 10;
-
-    private final LoyaltyRepo loyaltyRepo;
+    private final List<CalculationStep> steps;
 
     public TipDistributionService(LoyaltyRepo loyaltyRepo) {
-        this.loyaltyRepo = loyaltyRepo;
+        steps = List.of(
+            new PrevalidationStep(),
+            new PlatformBaseStep(),
+            new RestaurantStep(loyaltyRepo),
+            new HardBonusAdjustmentStep(),
+            new CourierStep(),
+            new PostvalidationStep());
     }
 
     /**
@@ -25,46 +40,12 @@ class TipDistributionService {
      * @return результат распределения
      */
     public DistributionResult distribute(long tipAmount, Delivery delivery) {
-        if (tipAmount < 0) throw new DistributionException("DS-001", "Tip amount is negative");
-        if (delivery == null) throw new DistributionException("DS-002", "Input 'Delivery' object is null");
+        var state = new CalculationState();
+        state.setTipAmount(tipAmount);
+        state.setDelivery(delivery);
 
-        var bonus = calcCourierBonus(tipAmount, delivery);
-        var platform = calcPlatformAmount(tipAmount, bonus);
-        var restaurant = calcRestaurantAmount(tipAmount, delivery.restaurantId());
-        var courier = calcCourierAmount(tipAmount, platform, restaurant);
+        for (CalculationStep step : steps) step.apply(state);
 
-        if (courier + platform + restaurant != tipAmount) throw new DistributionException("DS-003", "Sum participants amounts is not equal to tip amount");
-
-        return new DistributionResult(platform, restaurant, courier);
+        return new DistributionResult(state.getPlatformAmount(), state.getRestaurantAmount(), state.getCourierAmount());
     }
-
-    private long calcCourierAmount(long tipAmount, long platform, long restaurant) {
-        if (platform < 0) throw new DistributionException("DS-004", "Platform amount is negative");
-        if (restaurant < 0) throw new DistributionException("DS-005", "Restaurant amount is negative");
-        var courier = tipAmount - platform - restaurant;
-        if (courier < 0) throw new DistributionException("DS-006", "Courier amount is negative");
-        return courier;
-    }
-
-    private long calcRestaurantAmount(long tipAmount, long restaurantId) {
-        var isLoyalty = loyaltyRepo.isLoyalty(restaurantId);
-        return isLoyalty ? floorPercent(tipAmount, RESTAURANT_PERCENT) : 0L;
-    }
-
-    private long calcCourierBonus(long tipAmount, Delivery delivery) {
-        return delivery.isHardDelivery() ? floorPercent(tipAmount, COURIER_BONUS_PERCENT) : 0L;
-    }
-
-    private long calcPlatformAmount(long tipAmount, long bonus) {
-        long platformBase = floorPercent(tipAmount, PLATFORM_PERCENT);
-        return platformBase - Math.min(platformBase, bonus);
-    }
-
-    private long floorPercent(long amount, long percent) {
-        return amount * percent / 100;
-    }
-
-    record Delivery(long orderId, long courierId, long restaurantId, boolean isHardDelivery) {}
-
-    record DistributionResult(long platform, long restaurant, long courier) {}
 }
