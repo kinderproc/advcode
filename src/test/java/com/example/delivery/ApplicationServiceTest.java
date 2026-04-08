@@ -12,7 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class TipDistributionServiceTest {
+class ApplicationServiceTest {
     private static final int PLATFORM_PERCENT = 5;
     private static final int RESTAURANT_PERCENT = 10;
     private static final int COURIER_BONUS_PERCENT = 15;
