@@ -1,9 +1,7 @@
 package com.example.weightrnd;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -12,7 +10,6 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Random;
 
-@ExtendWith(MockitoExtension.class)
 class WeightedRandomSelectorTest {
 
     @Test
