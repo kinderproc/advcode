@@ -11,11 +11,12 @@ public class WeightedRandomSelector<V> {
     }
 
     private final List<Item<V>> items;
-    private final Random random = new Random();
+    private final Random random;
 
     // Конструктор принимает все элементы сразу
-    public WeightedRandomSelector(List<Item<V>> items) {
+    public WeightedRandomSelector(List<Item<V>> items, Random random) {
         this.items = new ArrayList<>(items);
+        this.random = random;
     }
 
     // Возвращает случайное значение с учетом весов
@@ -35,6 +36,15 @@ public class WeightedRandomSelector<V> {
         }
 
         throw new IllegalStateException("Селектор пуст или веса некорректны");
+    }
+
+    public void add(V value, int weight) {
+        if (weight < 1) return;
+        items.add(new Item<>(value, weight));
+    }
+
+    public List<Item<V>> getItems() {
+        return items;
     }
 }
 
