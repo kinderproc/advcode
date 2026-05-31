@@ -19,11 +19,10 @@ public class TaskManagerConcurrencyTest {
 
     @Test
     void test1() {
-        List<Task> tasks = List.of(
-                new Task("task1", 10, System.currentTimeMillis()),
-                new Task("task1", 20, System.currentTimeMillis()),
-                new Task("task1", 30, System.currentTimeMillis())
-        );
+        TaskManager taskManager = new TaskManager();
+        taskManager.addTask(new Task("init-task-1", 10, System.currentTimeMillis()));
+        taskManager.addTask(new Task("init-task-2", 10, System.currentTimeMillis()));
+        taskManager.addTask(new Task("init-task-3", 10, System.currentTimeMillis()));
         int readThreads = 10;
         int writeThreads = 2;
         int totalThreads = 12;
@@ -33,7 +32,6 @@ public class TaskManagerConcurrencyTest {
         AtomicInteger readErrorsCount = new AtomicInteger(0);
         AtomicInteger writeErrorsCount = new AtomicInteger(0);
         AtomicInteger successOperationsCount = new AtomicInteger(0);
-        TaskManager taskManager = new TaskManager();
 
         for (int i = 0; i < readThreads; i++) {
             executor.submit(() -> {
