@@ -2,6 +2,8 @@ package com.example;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * Реализуйте структуру данных LRU (Least Recently Used) Cache фиксированного размера со следующими операциями:
@@ -12,10 +14,11 @@ import java.util.Map;
  * Не используйте готовый класс LinkedHashMap. Реализуйте логику связывания элементов вручную через HashMap и собственный двусвязный список
  */
 public class LRUCache {
-    private int capacity;
-    private Node head;
-    private Node tail;
-    private Map<Integer, Node> map;
+    private final int capacity;
+    private final Node head;
+    private final Node tail;
+    private final Map<Integer, Node> map;
+    private final ReadWriteLock rwLock;
 
     public LRUCache(int capacity) {
         this.capacity = capacity;
@@ -24,31 +27,49 @@ public class LRUCache {
         tail = new Node(0, 0);
         head.next = tail;
         tail.prev = head;
+        rwLock = new ReentrantReadWriteLock();
     }
 
     int get(int key) {
-        Node node = map.get(key);
-        if (node == null) return -1;
-        remove(node);
-        add(node);
-        return node.value;
+        rwLock.readLock().lock();
+        try {
+            if (!map.containsKey(key)) return -1;
+        } finally {
+            rwLock.readLock().unlock();
+        }
+
+        rwLock.writeLock().lock();
+        try {
+            Node node = map.get(key);
+            if (node == null) return -1;
+            remove(node);
+            add(node);
+            return node.value;
+        } finally {
+            rwLock.writeLock().unlock();
+        }
     }
 
     void put(int key, int value) {
-        Node node = map.get(key);
-        if (node == null) {
-            if (map.size() == capacity) {
-                Node lru = tail.prev;
-                remove(lru);
-                map.remove(lru.key);
+        rwLock.writeLock().lock();
+        try {
+            Node node = map.get(key);
+            if (node == null) {
+                if (map.size() == capacity) {
+                    Node lru = tail.prev;
+                    remove(lru);
+                    map.remove(lru.key);
+                }
+                Node newNode = new Node(key, value);
+                add(newNode);
+                map.put(key, newNode);
+            } else {
+                node.value = value;
+                remove(node);
+                add(node);
             }
-            Node newNode = new Node(key, value);
-            add(newNode);
-            map.put(key, newNode);
-        } else {
-            node.value = value;
-            remove(node);
-            add(node);
+        } finally {
+            rwLock.writeLock().unlock();
         }
     }
 
