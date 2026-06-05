@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 public class LogBatcher {
 
     private final ScheduledExecutorService scheduler;
-    private final ExecutorService flushExecutor;
+    // private final ExecutorService flushExecutor;
     private final int batchSize;
     private final DatabaseClient dbClient;
     private final List<String> buffer;
@@ -39,7 +39,7 @@ public class LogBatcher {
         this.dbClient = dbClient;
         this.buffer = new ArrayList<>();
         this.scheduler = Executors.newSingleThreadScheduledExecutor();
-        this.flushExecutor = Executors.newSingleThreadExecutor();
+        // this.flushExecutor = Executors.newSingleThreadExecutor();
 
         scheduler.scheduleAtFixedRate(
             this::flushByTimeout,
@@ -73,7 +73,7 @@ public class LogBatcher {
     public void shutdown() {
         scheduler.shutdown();
         flushByTimeout();
-        flushExecutor.shutdown();
+        // flushExecutor.shutdown();
     }
 
     private void flushByTimeout() {
@@ -95,13 +95,13 @@ public class LogBatcher {
      * @param batch
      */
     private void flush(List<String> batch) {
-        flushExecutor.execute(() -> {
+        // flushExecutor.execute(() -> {
             try {
                 dbClient.flush(batch);
             } catch (Exception e) {
                 // логирование ошибки/retry и т.д.
             }
-        });
+        // });
     }
 
 }

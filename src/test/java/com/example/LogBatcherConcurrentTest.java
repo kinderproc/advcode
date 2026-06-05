@@ -49,7 +49,7 @@ class LogBatcherConcurrentTest {
                 Thread.currentThread().interrupt();
             }
 
-            verify(dbClient, atLeast(10));
+            verify(dbClient, atLeast(10)).flush(any());
 
             batcher.shutdown();
         }
